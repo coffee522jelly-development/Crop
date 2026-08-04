@@ -12,7 +12,6 @@
   let inputImage = $state<string | null>(null);
   let processedImage = $state<string | null>(null);
   let processing = $state(false);
-  let rawImageBuffer = $state<ArrayBuffer | null>(null);
 
   // Background color picking
   let selectedColor = $state("#ffffff");
@@ -74,7 +73,6 @@
 
     try {
       const contents = await readFile(selected);
-      rawImageBuffer = contents.buffer;
 
       const blob = new Blob([contents]);
       inputImage = URL.createObjectURL(blob);
@@ -85,10 +83,10 @@
   }
 
   async function handleRemoveAI() {
-    if (!rawImageBuffer) return;
+    if (!inputImage) return;
     processing = true;
     try {
-      processedImage = await removeBackgroundAI(rawImageBuffer, "/u2netp.onnx");
+      processedImage = await removeBackgroundAI(inputImage, "/u2netp.onnx");
     } catch (e) {
       console.error("Error removing background with AI", e);
     } finally {
@@ -97,10 +95,10 @@
   }
 
   async function handleRemoveColor() {
-    if (!rawImageBuffer) return;
+    if (!inputImage) return;
     processing = true;
     try {
-      processedImage = await removeBackgroundColor(rawImageBuffer, selectedColor, tolerance[0]);
+      processedImage = await removeBackgroundColor(inputImage, selectedColor, tolerance[0]);
     } catch (e) {
       console.error("Error removing background color", e);
     } finally {
@@ -199,7 +197,7 @@
     </div>
   </div>
 
-  {#if rawImageBuffer}
+  {#if inputImage}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 bg-card border rounded-lg">
       <div class="space-y-4 border-r pr-6">
         <h3 class="text-lg font-medium">AI Background Removal</h3>

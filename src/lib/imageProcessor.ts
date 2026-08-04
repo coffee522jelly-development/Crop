@@ -3,11 +3,11 @@ import Jimp from "jimp";
 
 ort.env.wasm.wasmPaths = "/";
 
-export async function removeBackgroundAI(imageBuffer: ArrayBuffer, onnxModelUrl: string): Promise<string> {
+export async function removeBackgroundAI(imageUrl: string, onnxModelUrl: string): Promise<string> {
     const session = await ort.InferenceSession.create(onnxModelUrl);
 
-    // Provide the buffer using native Uint8Array without needing Node's Buffer
-    const image = await Jimp.read(imageBuffer as any); // Jimp handles ArrayBuffer natively
+    // Use Blob URL instead of ArrayBuffer for Jimp in browser
+    const image = await Jimp.read(imageUrl);
     const originalWidth = image.bitmap.width;
     const originalHeight = image.bitmap.height;
 
@@ -65,11 +65,11 @@ export async function removeBackgroundAI(imageBuffer: ArrayBuffer, onnxModelUrl:
 }
 
 export async function removeBackgroundColor(
-    imageBuffer: ArrayBuffer,
+    imageUrl: string,
     hexColor: string,
     tolerance: number
 ): Promise<string> {
-    const image = await Jimp.read(imageBuffer as any);
+    const image = await Jimp.read(imageUrl);
 
     // Parse hex to RGB
     const targetHex = hexColor.replace("#", "");
