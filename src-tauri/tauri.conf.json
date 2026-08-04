@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "temp-app",
+  "productName": "背景切り抜きツール",
   "version": "0.1.0",
-  "identifier": "com.jules.temp-app",
+  "identifier": "com.jules.background-remover",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "temp-app",
+        "title": "背景切り抜きツール",
         "width": 800,
         "height": 600
       }
@@ -30,6 +30,11 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "wix": {
+        "language": "ja-JP"
+      }
+    }
   }
 }

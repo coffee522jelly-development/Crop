@@ -12,5 +12,3 @@ playwright-report/
 test-results/
 src-tauri/target/
 app-icon.svg
-static/*.wasm
-static/u2netp.onnx
