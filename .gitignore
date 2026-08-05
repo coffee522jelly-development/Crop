@@ -12,3 +12,6 @@ playwright-report/
 test-results/
 src-tauri/target/
 app-icon.svg
+app_screenshot.png
+app_screenshot.png
+screenshot.js
