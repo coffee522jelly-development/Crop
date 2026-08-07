@@ -4,7 +4,7 @@ test.describe('Layout and Theme Tests', () => {
   test('should display the main layout correctly', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: 'Image Background Remover' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '背景切り抜きツール' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Toggle Theme' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Input' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Preview' })).toBeVisible();

@@ -2,16 +2,17 @@
   import { onMount } from "svelte";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import { readFile } from "@tauri-apps/plugin-fs";
+  import { invoke } from "@tauri-apps/api/core";
   import { Button } from "$components/ui/button";
   import { Input } from "$components/ui/input";
   import { Label } from "$components/ui/label";
   import { Slider } from "$components/ui/slider";
-  import { removeBackgroundAI, removeBackgroundColor } from "$lib/imageProcessor";
   import { browser } from '$app/environment';
 
   let inputImage = $state<string | null>(null);
   let processedImage = $state<string | null>(null);
   let processing = $state(false);
+  let rawImageBuffer = $state<Uint8Array | null>(null);
 
   // Background color picking
   let selectedColor = $state("#ffffff");
@@ -54,7 +55,6 @@
 
   function toggleTheme() {
     isDarkMode = !isDarkMode;
-    // ensure reactivity triggers our effect, but we can also manually apply it if Svelte 5 runes have timing issues in tests
     applyTheme();
   }
 
@@ -73,6 +73,7 @@
 
     try {
       const contents = await readFile(selected);
+      rawImageBuffer = contents;
 
       const blob = new Blob([contents]);
       inputImage = URL.createObjectURL(blob);
@@ -83,10 +84,12 @@
   }
 
   async function handleRemoveAI() {
-    if (!inputImage) return;
+    if (!rawImageBuffer) return;
     processing = true;
     try {
-      processedImage = await removeBackgroundAI(inputImage, "/u2netp.onnx");
+      processedImage = await invoke<string>("remove_background_ai_cmd", {
+        imageData: Array.from(rawImageBuffer),
+      });
     } catch (e) {
       console.error("Error removing background with AI", e);
     } finally {
@@ -95,10 +98,14 @@
   }
 
   async function handleRemoveColor() {
-    if (!inputImage) return;
+    if (!rawImageBuffer) return;
     processing = true;
     try {
-      processedImage = await removeBackgroundColor(inputImage, selectedColor, tolerance[0]);
+      processedImage = await invoke<string>("remove_background_color_cmd", {
+        imageData: Array.from(rawImageBuffer),
+        hexColor: selectedColor,
+        tolerance: tolerance[0],
+      });
     } catch (e) {
       console.error("Error removing background color", e);
     } finally {
@@ -156,7 +163,7 @@
 
 <main class="container py-8 max-w-5xl mx-auto space-y-8">
   <div class="flex justify-between items-center">
-    <h1 class="text-3xl font-bold">Image Background Remover</h1>
+    <h1 class="text-3xl font-bold">背景切り抜きツール</h1>
     <Button variant="outline" on:click={toggleTheme}>
       Toggle Theme
     </Button>
