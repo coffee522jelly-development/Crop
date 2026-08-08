@@ -18,7 +18,8 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "capabilities": ["default", "desktop-capability"]
     }
   },
   "bundle": {
@@ -35,6 +36,9 @@
       "wix": {
         "language": "ja-JP"
       }
-    }
+    },
+    "resources": [
+      "../static/u2netp.onnx"
+    ]
   }
 }
