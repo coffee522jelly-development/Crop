@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import { readFile } from "@tauri-apps/plugin-fs";
   import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
   import { Button } from "$components/ui/button";
   import { Input } from "$components/ui/input";
   import { Label } from "$components/ui/label";
@@ -21,13 +22,15 @@
   // Theme
   let isDarkMode = $state(false);
 
+  // Drag and Drop
+  let isDragging = $state(false);
+  let unlistenFunctions: Array<() => void> = [];
+
   onMount(() => {
-    // Check initial system theme
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       isDarkMode = true;
     }
 
-    // Explicit test hook
     if (window.location.search.includes('theme=light')) {
         isDarkMode = false;
     }
@@ -35,7 +38,36 @@
         isDarkMode = true;
     }
     applyTheme();
+
+    setupListeners();
   });
+
+  onDestroy(() => {
+     unlistenFunctions.forEach(fn => fn());
+  });
+
+  async function setupListeners() {
+      // Tauri drag and drop event listeners
+      const unlistenDrop = await listen<{ paths: string[] }>('tauri://drop', async (event) => {
+        isDragging = false;
+        if (event.payload.paths && event.payload.paths.length > 0) {
+          const filePath = event.payload.paths[0];
+          if (filePath.match(/\.(png|jpe?g|webp)$/i)) {
+            await loadFileFromPath(filePath);
+          }
+        }
+      });
+
+      const unlistenHover = await listen('tauri://drag-enter', () => {
+          isDragging = true;
+      });
+
+      const unlistenLeave = await listen('tauri://drag-leave', () => {
+          isDragging = false;
+      });
+
+      unlistenFunctions = [unlistenDrop, unlistenHover, unlistenLeave];
+  }
 
   $effect(() => {
     if (browser) {
@@ -58,6 +90,18 @@
     applyTheme();
   }
 
+  async function loadFileFromPath(filePath: string) {
+    try {
+      const contents = await readFile(filePath);
+      rawImageBuffer = contents;
+      const blob = new Blob([contents]);
+      inputImage = URL.createObjectURL(blob);
+      processedImage = null;
+    } catch (e) {
+      console.error("Failed to read image", e);
+    }
+  }
+
   async function handleOpenImage() {
     const selected = await open({
       multiple: false,
@@ -68,19 +112,10 @@
     });
 
     if (Array.isArray(selected) || selected === null) {
-      return; // Canceled or multiple selected (shouldn't happen)
+      return;
     }
 
-    try {
-      const contents = await readFile(selected);
-      rawImageBuffer = contents;
-
-      const blob = new Blob([contents]);
-      inputImage = URL.createObjectURL(blob);
-      processedImage = null;
-    } catch (e) {
-      console.error("Failed to read image", e);
-    }
+    await loadFileFromPath(selected);
   }
 
   async function handleRemoveAI() {
@@ -159,9 +194,16 @@
       console.error("Failed to save image", e);
     }
   }
+
+  // Prevent default HTML5 drag behaviors so Tauri can handle it natively if configured
+  function handleGlobalDrag(e: DragEvent) {
+      e.preventDefault();
+  }
 </script>
 
-<main class="container py-8 max-w-5xl mx-auto space-y-8">
+<svelte:window on:dragover={handleGlobalDrag} on:drop={handleGlobalDrag} />
+
+<main class="container py-8 max-w-5xl mx-auto space-y-8" class:opacity-50={isDragging}>
   <div class="flex justify-between items-center">
     <h1 class="text-3xl font-bold">背景切り抜きツール</h1>
     <Button variant="outline" on:click={toggleTheme}>
@@ -176,11 +218,16 @@
         <Button on:click={handleOpenImage}>Open Image</Button>
       </div>
 
-      <div class="flex-grow min-h-[300px] border-2 border-dashed rounded-lg flex items-center justify-center bg-muted overflow-hidden">
+      <div class="flex-grow min-h-[300px] border-2 border-dashed rounded-lg flex items-center justify-center bg-muted overflow-hidden relative">
+        {#if isDragging}
+            <div class="absolute inset-0 z-10 flex items-center justify-center bg-primary/20 backdrop-blur-sm pointer-events-none">
+                <span class="text-primary font-bold text-xl drop-shadow-md">Drop Image Here</span>
+            </div>
+        {/if}
         {#if inputImage}
           <img src={inputImage} alt="Input" class="max-w-full max-h-[400px] object-contain" />
         {:else}
-          <span class="text-muted-foreground">No image selected</span>
+          <span class="text-muted-foreground">No image selected or drop file here</span>
         {/if}
       </div>
     </div>
